@@ -1,0 +1,45 @@
+name: profile images (snake + stats)
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  snake:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: Platane/snk/svg-only@d8f6715049803e982ee5ff501b6b9b7d5deeb09b # v3.5.0
+        with:
+          github_user_name: ${{ github.repository_owner }}
+          outputs: |
+            dist/github-snake.svg
+            dist/github-snake-dark.svg?palette=github-dark
+
+      # snk has no option to hide the progress bar under the grid; strip it and crop the empty space.
+      - run: sed -i -E 's/<rect class="u [^>]*\/>//g; s/(viewBox="[^"]* )192"/\1176"/; s/height="192"/height="176"/' dist/github-snake*.svg
+
+      # Public github-readme-stats instance is paused; generate the cards here instead.
+      - uses: stats-organization/github-readme-stats-action@e867442cca6115477f84d4b8c37dc6f340df6dbe # v2.1.1
+        with:
+          card: stats
+          options: username=${{ github.repository_owner }}&show_icons=true&hide_rank=true&hide=stars,issues,contribs&show=prs_merged,prs_merged_percentage,contributions&include_all_commits=true&custom_title=Onur%27s%20GitHub%20Stats
+          path: dist/stats.svg
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: stats-organization/github-readme-stats-action@e867442cca6115477f84d4b8c37dc6f340df6dbe # v2.1.1
+        with:
+          card: stats
+          options: username=${{ github.repository_owner }}&show_icons=true&hide_rank=true&hide=stars,issues,contribs&show=prs_merged,prs_merged_percentage,contributions&include_all_commits=true&custom_title=Onur%27s%20GitHub%20Stats&theme=github_dark
+          path: dist/stats-dark.svg
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: crazy-max/ghaction-github-pages@1d6ee9b181a81033a16bd707a1401afa978daab4 # v5.0.0
+        with:
+          target_branch: output
+          build_dir: dist
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
